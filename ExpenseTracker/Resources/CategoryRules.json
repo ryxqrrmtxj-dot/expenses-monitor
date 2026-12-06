@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "_help": "Keywords match whole words only, ignoring case, accents and apostrophes. If several keywords match, the one appearing earliest in the merchant name wins; on a tie the longest keyword wins. Edit this file and rebuild the app.",
+  "rules": [
+    {
+      "category": "Groceries",
+      "keywords": ["REWE", "Lidl", "Aldi", "Edeka", "Penny", "Netto", "Kaufland", "Norma", "Tegut", "Alnatura", "denn's", "Lidl Plus"]
+    },
+    {
+      "category": "Household & other",
+      "keywords": ["dm", "Rossmann", "Müller", "Mueller", "IKEA", "OBI", "Hornbach", "Bauhaus", "Action", "TEDi", "Amazon", "MediaMarkt", "Media Markt", "Saturn"]
+    },
+    {
+      "category": "Leisure & eating out",
+      "keywords": ["McDonald's", "McDonalds", "Burger King", "KFC", "Subway", "Lieferando", "Wolt", "Uber Eats", "Starbucks", "Coffee Fellows", "Backwerk", "Kamps", "Cinedom", "UCI", "Cinestar", "Restaurant", "Café", "Cafe", "Bar", "Pizzeria", "Kebab", "Döner", "Doener", "Bistro"]
+    }
+  ]
+}
