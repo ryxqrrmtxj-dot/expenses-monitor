@@ -12,7 +12,7 @@ struct ExpenseLogger {
     var rules: CategoryRules = .shared
     var defaults: AppDefaults = .standard
     var notifications: NotificationService = .standard
-    var snapshotStore: SnapshotStore = SnapshotStores.current
+    var snapshotStore: AppGroupSnapshotStore = AppGroupSnapshotStore.shared
     var ai: ((String) async -> Category?)? = { await AICategorizer.categorize($0) }
 
     static let maxLogs = 50

@@ -60,6 +60,15 @@ struct MonthService {
         try context.fetch(FetchDescriptor<MonthSettings>(predicate: #Predicate { $0.monthKey == key })).first
     }
 
+    /// The month's summary, fetching only that month's rows.
+    func summary(for settings: MonthSettings) throws -> MonthSummary {
+        let start = MonthKey.startDate(settings.monthKey)
+        let end = MonthKey.startDate(MonthKey.adding(1, to: settings.monthKey))
+        let expenses = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.date >= start && $0.date < end }))
+        let income = try context.fetch(FetchDescriptor<IncomeEntry>(predicate: #Predicate { $0.date >= start && $0.date < end }))
+        return MonthCalculator.summary(expenses: expenses, incomeEntries: income, settings: settings)
+    }
+
     private func generateFixed(for settings: MonthSettings) throws {
         let items = try context.fetch(FetchDescriptor<FixedCostItem>(sortBy: [SortDescriptor(\.order)]))
         let date = MonthKey.startDate(settings.monthKey)

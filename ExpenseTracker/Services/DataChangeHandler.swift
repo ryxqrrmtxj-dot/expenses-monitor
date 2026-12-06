@@ -9,7 +9,7 @@ enum DataChangeHandler {
         context: ModelContext,
         dates: [Date] = [],
         notifications: NotificationService = .standard,
-        store: SnapshotStore = SnapshotStores.current,
+        store: AppGroupSnapshotStore = AppGroupSnapshotStore.shared,
         defaults: AppDefaults = .standard,
         now: Date = Date(),
         exportDirectory: URL? = nil
@@ -29,13 +29,12 @@ enum DataChangeHandler {
     }
 
     @MainActor
-    static func writeSnapshot(context: ModelContext, store: SnapshotStore, defaults: AppDefaults, now: Date) {
+    static func writeSnapshot(context: ModelContext, store: AppGroupSnapshotStore, defaults: AppDefaults, now: Date) {
         let key = MonthKey.key(for: now)
-        guard let settings = (try? MonthService(context: context, defaults: defaults, now: { now }).ensureMonth(key)) ?? nil,
-              let expenses = try? context.fetch(FetchDescriptor<Expense>()),
-              let income = try? context.fetch(FetchDescriptor<IncomeEntry>())
+        let service = MonthService(context: context, defaults: defaults, now: { now })
+        guard let settings = (try? service.ensureMonth(key)) ?? nil,
+              let summary = try? service.summary(for: settings)
         else { return }
-        let summary = MonthCalculator.summary(expenses: expenses, incomeEntries: income, settings: settings)
         store.save(WidgetSnapshotBuilder.build(summary: summary, monthKey: key, updatedAt: now))
     }
 }

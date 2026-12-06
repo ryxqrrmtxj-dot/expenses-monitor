@@ -22,22 +22,19 @@ struct MonthView: View {
         allSettings.first { $0.monthKey == monthKey } ?? MonthSettings(monthKey: monthKey)
     }
 
-    private var summary: MonthSummary {
-        MonthCalculator.summary(expenses: expenses, incomeEntries: incomeEntries, settings: settings)
-    }
-
     private var monthIncome: [IncomeEntry] {
         incomeEntries.filter { MonthKey.key(for: $0.date) == monthKey }.sorted { $0.date > $1.date }
     }
 
     var body: some View {
+        let summary = MonthCalculator.summary(expenses: expenses, incomeEntries: incomeEntries, settings: settings)
         NavigationStack {
             List {
                 Section { switcher }
-                totalsSection
-                categorySection
+                totalsSection(summary)
+                categorySection(summary)
                 incomeSection
-                chartsSection
+                chartsSection(summary)
             }
             .navigationTitle("Month")
             .navigationBarTitleDisplayMode(.inline)
@@ -83,7 +80,7 @@ struct MonthView: View {
         .buttonStyle(.borderless)
     }
 
-    private var totalsSection: some View {
+    private func totalsSection(_ summary: MonthSummary) -> some View {
         Section {
             HStack {
                 totalCell("Income", summary.totalIncome, .primary)
@@ -110,7 +107,7 @@ struct MonthView: View {
         }
     }
 
-    private var categorySection: some View {
+    private func categorySection(_ summary: MonthSummary) -> some View {
         Section {
             HStack {
                 Text("Category").frame(maxWidth: .infinity, alignment: .leading)
@@ -176,7 +173,7 @@ struct MonthView: View {
         }
     }
 
-    private var chartsSection: some View {
+    private func chartsSection(_ summary: MonthSummary) -> some View {
         Section("Charts") {
             Text("Spent per category").font(.subheadline)
             Chart(summary.rows.filter { $0.category != .uncategorized || $0.spent != 0 }, id: \.category) { row in

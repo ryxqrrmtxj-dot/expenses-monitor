@@ -6,7 +6,8 @@ enum ProvisioningProfile {
         case unavailable(String)
     }
 
-    static func read() -> Result {
+    /// Read once: the embedded profile cannot change while the app runs.
+    static let current: Result = {
         guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") else {
             return .unavailable("No embedded provisioning profile found (normal in the Simulator or for App Store builds).")
         }
@@ -27,5 +28,5 @@ enum ProvisioningProfile {
             return .unavailable("The provisioning profile could not be parsed.")
         }
         return .expires(expiration)
-    }
+    }()
 }

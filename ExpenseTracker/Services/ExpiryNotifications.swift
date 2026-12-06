@@ -10,7 +10,7 @@ enum ExpiryNotifications {
         let center = UNUserNotificationCenter.current()
         _ = try? await center.requestAuthorization(options: [.alert, .sound])
 
-        switch ProvisioningProfile.read() {
+        switch ProvisioningProfile.current {
         case .expires(let date):
             await schedule(id: expiryID, at: date.addingTimeInterval(-24 * 3600),
                            body: "Expense Tracker expires tomorrow — reinstall from Xcode")

@@ -2,22 +2,17 @@ import Foundation
 
 /// "yyyy-MM" month keys in the current calendar/time zone.
 enum MonthKey {
-    private static func formatter(_ format: String) -> DateFormatter {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.calendar = Calendar.current
-        f.timeZone = Calendar.current.timeZone
-        f.dateFormat = format
-        return f
-    }
-
+    // Hot path (called per expense in every summary/filter/export): no DateFormatter allocation.
     static func key(for date: Date) -> String {
-        formatter("yyyy-MM").string(from: date)
+        let c = Calendar.current.dateComponents([.year, .month], from: date)
+        return String(format: "%04d-%02d", c.year ?? 0, c.month ?? 0)
     }
 
     /// First day of the month, 00:00.
     static func startDate(_ key: String) -> Date {
-        formatter("yyyy-MM").date(from: key) ?? Date()
+        let p = key.split(separator: "-").compactMap { Int($0) }
+        guard p.count == 2 else { return Date() }
+        return Calendar.current.date(from: DateComponents(year: p[0], month: p[1])) ?? Date()
     }
 
     static func adding(_ months: Int, to key: String) -> String {
@@ -27,18 +22,10 @@ enum MonthKey {
 
     /// English title, e.g. "December 2026".
     static func title(_ key: String) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US")
-        f.timeZone = Calendar.current.timeZone
-        f.dateFormat = "MMMM yyyy"
-        return f.string(from: startDate(key))
+        startDate(key).formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "en_US")))
     }
 
     static func shortTitle(_ key: String) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US")
-        f.timeZone = Calendar.current.timeZone
-        f.dateFormat = "MMM"
-        return f.string(from: startDate(key))
+        startDate(key).formatted(.dateTime.month(.abbreviated).locale(Locale(identifier: "en_US")))
     }
 }

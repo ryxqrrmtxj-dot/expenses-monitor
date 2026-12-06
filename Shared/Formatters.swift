@@ -8,11 +8,7 @@ enum Formatters {
     }
 
     static func currency(_ value: Decimal, code: String) -> String {
-        let f = NumberFormatter()
-        f.locale = locale
-        f.numberStyle = .currency
-        f.currencyCode = code
-        return f.string(from: value as NSDecimalNumber) ?? "\(value) \(code)"
+        value.formatted(.currency(code: code).locale(locale))
     }
 
     static func make(_ format: String) -> DateFormatter {
@@ -27,12 +23,6 @@ enum Formatters {
 
     /// German plain decimal with two fraction digits, e.g. "692,12" (for text fields).
     static func plain(_ value: Decimal) -> String {
-        let f = NumberFormatter()
-        f.locale = locale
-        f.numberStyle = .decimal
-        f.minimumFractionDigits = 2
-        f.maximumFractionDigits = 2
-        f.usesGroupingSeparator = false
-        return f.string(from: value as NSDecimalNumber) ?? "\(value)"
+        value.formatted(.number.precision(.fractionLength(2)).grouping(.never).locale(locale))
     }
 }

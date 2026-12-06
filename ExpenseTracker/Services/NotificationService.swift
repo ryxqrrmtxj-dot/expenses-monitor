@@ -63,10 +63,9 @@ struct NotificationService {
     func checkBudgets(context: ModelContext, monthKey: String) async {
         guard budgetAlertsOn else { return }
         do {
-            guard let settings = try MonthService(context: context).fetchSettings(monthKey) else { return }
-            let expenses = try context.fetch(FetchDescriptor<Expense>())
-            let income = try context.fetch(FetchDescriptor<IncomeEntry>())
-            let summary = MonthCalculator.summary(expenses: expenses, incomeEntries: income, settings: settings)
+            let service = MonthService(context: context)
+            guard let settings = try service.fetchSettings(monthKey) else { return }
+            let summary = try service.summary(for: settings)
 
             var fired = Set<String>()
             for row in summary.rows {
@@ -99,9 +98,5 @@ struct NotificationService {
         content.sound = .default
         let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(day: 1, hour: 10, minute: 0), repeats: true)
         await center.add(UNNotificationRequest(identifier: Self.monthlyReminderID, content: content, trigger: trigger))
-    }
-
-    static func isAuthorizationDenied() async -> Bool {
-        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
     }
 }

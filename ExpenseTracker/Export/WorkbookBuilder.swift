@@ -39,7 +39,15 @@ enum WorkbookBuilder {
     static let categoryRows: [Category] = MonthCalculator.rowOrder
 
     static func build(_ input: ExportInput) -> XLSXWorkbook {
-        XLSXWorkbook(sheets: monthKeys(input).map { sheet(for: $0, input) })
+        // Bucket rows by month once instead of rescanning every row for every sheet.
+        let expenses = Dictionary(grouping: input.expenses) { MonthKey.key(for: $0.date) }
+        let income = Dictionary(grouping: input.income) { MonthKey.key(for: $0.date) }
+        return XLSXWorkbook(sheets: monthKeys(input).map { key in
+            var monthInput = input
+            monthInput.expenses = expenses[key] ?? []
+            monthInput.income = income[key] ?? []
+            return sheet(for: key, monthInput)
+        })
     }
 
     /// Oldest first: firstUse (or earliest data) .. current month, plus later months that have data.

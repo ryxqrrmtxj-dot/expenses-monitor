@@ -14,11 +14,11 @@ struct ExpensesView: View {
     }
 
     private var filtered: [Expense] {
-        expenses.filter { e in
+        let q = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return expenses.filter { e in
             if let c = categoryFilter, e.category != c.rawValue { return false }
             if let m = monthFilter, MonthKey.key(for: e.date) != m { return false }
             if reviewOnly && !e.needsReview { return false }
-            let q = search.trimmingCharacters(in: .whitespacesAndNewlines)
             if !q.isEmpty,
                !e.merchant.localizedCaseInsensitiveContains(q),
                !e.merchantNormalized.localizedCaseInsensitiveContains(q) { return false }
@@ -27,6 +27,7 @@ struct ExpensesView: View {
     }
 
     var body: some View {
+        let filtered = filtered
         NavigationStack {
             List {
                 ForEach(filtered) { expense in

@@ -25,10 +25,10 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 Section {
-                    field("Default income", $incomeText) { defaults.income = $0 }
-                    field("Groceries", $groceriesText) { defaults.budgetGroceries = $0 }
-                    field("Leisure & eating out", $leisureText) { defaults.budgetLeisure = $0 }
-                    field("Household & other", $householdText) { defaults.budgetHousehold = $0 }
+                    field("Default income", $incomeText, \.income)
+                    field("Groceries", $groceriesText, \.budgetGroceries)
+                    field("Leisure & eating out", $leisureText, \.budgetLeisure)
+                    field("Household & other", $householdText, \.budgetHousehold)
                 } header: {
                     Text("Income and budgets")
                 } footer: {
@@ -63,7 +63,7 @@ struct SettingsView: View {
                 }
 
                 Section("App expiry") {
-                    switch ProvisioningProfile.read() {
+                    switch ProvisioningProfile.current {
                     case .expires(let date):
                         let days = Calendar.current.dateComponents([.day], from: Date(), to: date).day ?? 0
                         Text("App expires in \(days) days")
@@ -122,7 +122,7 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .task {
                 notificationStatus = await ExpiryNotifications.authorizationStatus()
-                denied = await NotificationService.isAuthorizationDenied()
+                denied = notificationStatus == "Denied"
                 incomeText = Formatters.plain(defaults.income)
                 groceriesText = Formatters.plain(defaults.budgetGroceries)
                 leisureText = Formatters.plain(defaults.budgetLeisure)
@@ -138,15 +138,17 @@ struct SettingsView: View {
         }
     }
 
-    private func field(_ title: String, _ text: Binding<String>, store: @escaping (Decimal) -> Void) -> some View {
+    private func field(_ title: String, _ text: Binding<String>, _ key: WritableKeyPath<AppDefaults, Decimal>) -> some View {
         HStack {
             Text(title)
             TextField("0,00", text: text)
                 .multilineTextAlignment(.trailing)
                 .keyboardType(.numbersAndPunctuation)
                 .onChange(of: text.wrappedValue) { _, new in
-                    guard let v = try? AmountParser.parse(new).value else { return }
-                    store(v)
+                    // Only real edits: the initial fill in .task must not overwrite this month's custom values.
+                    guard let v = try? AmountParser.parse(new).value, v != defaults[keyPath: key] else { return }
+                    var d = defaults
+                    d[keyPath: key] = v
                     try? service.applyDefaultsChange()
                     DataChangeHandler.schedule(context: context)
                 }

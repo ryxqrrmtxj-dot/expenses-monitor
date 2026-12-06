@@ -20,12 +20,12 @@ struct SnapshotProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (SnapshotEntry) -> Void) {
-        completion(SnapshotEntry(date: Date(), snapshot: context.isPreview ? Self.sample : SnapshotStores.current.load()))
+        completion(SnapshotEntry(date: Date(), snapshot: context.isPreview ? Self.sample : AppGroupSnapshotStore.shared.load()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
         let now = Date()
-        let entry = SnapshotEntry(date: now, snapshot: SnapshotStores.current.load())
+        let entry = SnapshotEntry(date: now, snapshot: AppGroupSnapshotStore.shared.load())
         let midnight = Calendar.current.startOfDay(for: now).addingTimeInterval(24 * 3600)
         completion(Timeline(entries: [entry], policy: .after(Calendar.current.nextDate(
             after: now, matching: DateComponents(hour: 0, minute: 0), matchingPolicy: .nextTime) ?? midnight)))
