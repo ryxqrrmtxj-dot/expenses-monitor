@@ -49,6 +49,11 @@ struct AppDefaults {
         nonmutating set { store.set(newValue, forKey: "fixedSeeded") }
     }
 
+    var onboardingCompleted: Bool {
+        get { store.bool(forKey: "onboardingCompleted") }
+        nonmutating set { store.set(newValue, forKey: "onboardingCompleted") }
+    }
+
     /// One-time: installs that predate user-entered defaults keep the old hardcoded income/budgets.
     func migrateLegacyDefaultsIfNeeded() {
         let doneKey = "legacyDefaultsMigrated"

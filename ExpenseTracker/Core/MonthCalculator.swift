@@ -80,4 +80,20 @@ enum MonthCalculator {
             return (key, total)
         }
     }
+
+    /// Days left in the month (including `today`) and the per-day allowance. Nil unless `monthKey` is the current month.
+    static func dailyAllowance(leftOver: Decimal, monthKey: String, today: Date,
+                               calendar: Calendar = .current) -> DailyAllowance? {
+        let c = calendar.dateComponents([.year, .month, .day], from: today)
+        guard let year = c.year, let month = c.month, let day = c.day,
+              monthKey == String(format: "%04d-%02d", year, month),
+              let days = calendar.range(of: .day, in: .month, for: today)?.count else { return nil }
+        let remaining = max(days - day + 1, 1)
+        return DailyAllowance(daysLeft: remaining, perDay: max(leftOver, 0) / Decimal(remaining))
+    }
+}
+
+struct DailyAllowance: Equatable {
+    let daysLeft: Int
+    let perDay: Decimal
 }

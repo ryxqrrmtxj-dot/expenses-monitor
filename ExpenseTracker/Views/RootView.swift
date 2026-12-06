@@ -5,16 +5,38 @@ struct RootView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     private let lock = AppLock.shared
+    @State private var tab: Int = {
+        #if DEBUG
+        switch DemoData.initialTab {
+        case "expenses": return 1
+        case "settings": return 2
+        default: return 0
+        }
+        #else
+        return 0
+        #endif
+    }()
+
+    @State private var showOnboarding: Bool = {
+        #if DEBUG
+        if DemoData.forceOnboarding { return true }
+        #endif
+        return !AppDefaults.standard.onboardingCompleted
+    }()
 
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             MonthView()
                 .tabItem { Label("Month", systemImage: "calendar") }
+                .tag(0)
             ExpensesView()
                 .tabItem { Label("Expenses", systemImage: "list.bullet") }
+                .tag(1)
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gear") }
+                .tag(2)
         }
+        .fullScreenCover(isPresented: $showOnboarding) { OnboardingView() }
         .overlay {
             if lock.isLocked { LockView(lock: lock) }
         }

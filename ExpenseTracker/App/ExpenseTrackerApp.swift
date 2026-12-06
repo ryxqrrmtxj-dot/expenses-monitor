@@ -4,7 +4,11 @@ import SwiftData
 @main
 struct ExpenseTrackerApp: App {
     init() {
+        Onboarding.resolveAtLaunch(context: Persistence.container.mainContext)
         AppDefaults.standard.migrateLegacyDefaultsIfNeeded()
+        #if DEBUG
+        if DemoData.isRequested { DemoData.seed(into: Persistence.container.mainContext) }
+        #endif
     }
 
     var body: some Scene {

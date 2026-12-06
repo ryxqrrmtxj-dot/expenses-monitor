@@ -44,7 +44,6 @@ struct ExpenseDetailView: View {
                 } else {
                     LabeledContent("Date", value: Formatters.date.string(from: expense.date))
                 }
-                LabeledContent("Card", value: expense.card ?? "-")
             }
             if expense.currency != AppDefaults.standard.baseCurrency {
                 Section("Review") {
@@ -59,8 +58,11 @@ struct ExpenseDetailView: View {
                 Picker("Category", selection: categoryBinding) {
                     ForEach(Category.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
-                LabeledContent("Category source", value: expense.categorySource)
                 Toggle("Needs review", isOn: $expense.needsReview)
+            }
+            Section("Details") {
+                LabeledContent("Categorized by", value: expense.categorySource.capitalized)
+                LabeledContent("Card", value: expense.card.flatMap { $0.isEmpty ? nil : $0 } ?? "-")
             }
             Section("Raw input") {
                 Text(expense.rawInput).font(.caption).textSelection(.enabled)

@@ -8,7 +8,12 @@ enum ExpiryNotifications {
 
     static func setUpOnLaunch() async {
         let center = UNUserNotificationCenter.current()
-        _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        #if DEBUG
+        let skipPrompt = ProcessInfo.processInfo.arguments.contains("-skipNotificationPrompt")
+        #else
+        let skipPrompt = false
+        #endif
+        if !skipPrompt { _ = try? await center.requestAuthorization(options: [.alert, .sound]) }
 
         switch ProvisioningProfile.current {
         case .expires(let date):
