@@ -35,6 +35,6 @@ enum DataChangeHandler {
         guard let settings = (try? service.ensureMonth(key)) ?? nil,
               let summary = try? service.summary(for: settings)
         else { return }
-        store.save(WidgetSnapshotBuilder.build(summary: summary, monthKey: key, updatedAt: now))
+        store.save(WidgetSnapshotBuilder.build(summary: summary, monthKey: key, updatedAt: now, currencyCode: defaults.baseCurrency))
     }
 }

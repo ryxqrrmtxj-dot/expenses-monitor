@@ -72,17 +72,17 @@ struct ExpenseWidgetView: View {
     private func ready(_ s: WidgetSnapshot) -> some View {
         switch family {
         case .accessoryInline:
-            Text("Left: \(Formatters.eur(s.moneyLeft))")
+            Text("Left: \(Formatters.currency(s.moneyLeft, code: s.currencyCode))")
         case .accessoryCircular:
             VStack(spacing: 0) {
                 Text("Left").font(.system(size: 9))
-                Text(Formatters.eur(s.moneyLeft)).font(.system(size: 12, weight: .bold))
+                Text(Formatters.currency(s.moneyLeft, code: s.currencyCode)).font(.system(size: 12, weight: .bold))
                     .minimumScaleFactor(0.4).lineLimit(1)
             }
         case .accessoryRectangular:
             VStack(alignment: .leading) {
                 Text("Left this month").font(.caption)
-                Text(Formatters.eur(s.moneyLeft)).font(.title3.bold()).minimumScaleFactor(0.6).lineLimit(1)
+                Text(Formatters.currency(s.moneyLeft, code: s.currencyCode)).font(.title3.bold()).minimumScaleFactor(0.6).lineLimit(1)
             }
         case .systemMedium:
             HStack(alignment: .top, spacing: 16) {
@@ -92,7 +92,7 @@ struct ExpenseWidgetView: View {
                         HStack {
                             Text(c.name).font(.caption).lineLimit(1)
                             Spacer()
-                            Text(Formatters.eur(c.left)).font(.caption.bold()).foregroundStyle(c.left < 0 ? .red : .primary)
+                            Text(Formatters.currency(c.left, code: s.currencyCode)).font(.caption.bold()).foregroundStyle(c.left < 0 ? .red : .primary)
                         }
                     }
                 }
@@ -107,7 +107,7 @@ struct ExpenseWidgetView: View {
             Text(s.monthTitle).font(.caption).foregroundStyle(.secondary)
             Spacer(minLength: 0)
             Text("Left").font(.caption)
-            Text(Formatters.eur(s.moneyLeft)).font(.title2.bold()).foregroundStyle(color(s.moneyLeft))
+            Text(Formatters.currency(s.moneyLeft, code: s.currencyCode)).font(.title2.bold()).foregroundStyle(color(s.moneyLeft))
                 .minimumScaleFactor(0.5).lineLimit(1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

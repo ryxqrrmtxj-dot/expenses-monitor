@@ -82,6 +82,8 @@ struct BackupFile: Codable, Equatable {
         var budgetAlerts: Bool
         var monthlyReminder: Bool
         var requireFaceID: Bool
+        var baseCurrency: String?
+        var warningThreshold: BackupDecimal?
     }
 
     var formatVersion: Int
@@ -198,7 +200,8 @@ enum BackupService {
                 notifyEachExpense: flag(NotificationSettingsKey.notifyEachExpense),
                 budgetAlerts: flag(NotificationSettingsKey.budgetAlerts),
                 monthlyReminder: flag(NotificationSettingsKey.monthlyReminder),
-                requireFaceID: store.bool(forKey: AppLock.defaultsKey))
+                requireFaceID: store.bool(forKey: AppLock.defaultsKey),
+                baseCurrency: defaults.baseCurrency, warningThreshold: BackupDecimal(defaults.warningThreshold))
         )
     }
 
@@ -261,6 +264,8 @@ enum BackupService {
         defaults.budgetHousehold = d.budgetHousehold.value
         defaults.firstUseMonth = d.firstUseMonth
         defaults.fixedSeeded = d.fixedSeeded
+        if let currency = d.baseCurrency { defaults.baseCurrency = currency }
+        if let threshold = d.warningThreshold { defaults.warningThreshold = threshold.value }
         store.set(d.notifyEachExpense, forKey: NotificationSettingsKey.notifyEachExpense)
         store.set(d.budgetAlerts, forKey: NotificationSettingsKey.budgetAlerts)
         store.set(d.monthlyReminder, forKey: NotificationSettingsKey.monthlyReminder)

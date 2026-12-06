@@ -33,6 +33,7 @@ struct ExportInput {
     var firstUseMonth: String?
     var currentMonth: String
     var defaultSettings: ExportMonthSettings
+    var baseCurrency: String = AppDefaults.standard.baseCurrency
 }
 
 enum WorkbookBuilder {
@@ -68,7 +69,7 @@ enum WorkbookBuilder {
         var sheet = XLSXSheet(name: MonthKey.title(key))
         let settings = input.monthSettings[key] ?? input.defaultSettings
         let monthExpenses = input.expenses.filter { MonthKey.key(for: $0.date) == key }
-        let counted = monthExpenses.filter { $0.currency == "EUR" }.sorted { a, b in
+        let counted = monthExpenses.filter { $0.currency == input.baseCurrency }.sorted { a, b in
             if a.isFixed != b.isFixed { return a.isFixed }
             if a.isFixed {
                 let ia = input.fixedTemplateOrder.firstIndex(of: a.merchant) ?? Int.max
@@ -78,7 +79,7 @@ enum WorkbookBuilder {
             if a.date != b.date { return a.date < b.date }
             return a.createdAt < b.createdAt
         }
-        let notCounted = monthExpenses.filter { $0.currency != "EUR" }.sorted { ($0.date, $0.createdAt) < ($1.date, $1.createdAt) }
+        let notCounted = monthExpenses.filter { $0.currency != input.baseCurrency }.sorted { ($0.date, $0.createdAt) < ($1.date, $1.createdAt) }
         let extras = input.income.filter { MonthKey.key(for: $0.date) == key }.sorted { $0.date < $1.date }
 
         // Values (same rules as MonthCalculator).

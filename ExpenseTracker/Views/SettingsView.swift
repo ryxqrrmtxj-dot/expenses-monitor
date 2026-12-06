@@ -15,6 +15,8 @@ struct SettingsView: View {
     @State private var groceriesText = ""
     @State private var leisureText = ""
     @State private var householdText = ""
+    @State private var currencyText = ""
+    @State private var thresholdText = ""
     @State private var editing: FixedCostItem?
     @State private var showAdd = false
 
@@ -36,6 +38,41 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    HStack {
+                        Text("Base currency")
+                        TextField("ISO code", text: $currencyText)
+                            .multilineTextAlignment(.trailing)
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                            .onChange(of: currencyText) { _, new in
+                                let code = String(new.uppercased().filter { $0.isLetter }.prefix(3))
+                                if code != new { currencyText = code }
+                                guard Locale.commonISOCurrencyCodes.contains(code), code != defaults.baseCurrency else { return }
+                                defaults.baseCurrency = code
+                                DataChangeHandler.schedule(context: context)
+                            }
+                    }
+                    HStack {
+                        Text("Budget warning at")
+                        TextField("80", text: $thresholdText)
+                            .multilineTextAlignment(.trailing)
+                            .keyboardType(.numberPad)
+                            .onChange(of: thresholdText) { _, new in
+                                guard let percent = Int(new), (1...100).contains(percent) else { return }
+                                let threshold = Decimal(percent) / 100
+                                guard threshold != defaults.warningThreshold else { return }
+                                defaults.warningThreshold = threshold
+                                DataChangeHandler.schedule(context: context)
+                            }
+                        Text("%").foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Currency and warnings")
+                } footer: {
+                    Text("Only expenses in the base currency count towards totals. Use a 3-letter ISO code, e.g. EUR or USD.")
+                }
+
+                Section {
                     ForEach(items) { item in
                         Button {
                             editing = item
@@ -43,14 +80,14 @@ struct SettingsView: View {
                             HStack {
                                 Text(item.name).foregroundStyle(.primary)
                                 Spacer()
-                                Text(Formatters.eur(item.amount)).foregroundStyle(.secondary)
+                                Text(Formatters.base(item.amount)).foregroundStyle(.secondary)
                             }
                         }
                     }
                     .onDelete(perform: deleteItems)
                     .onMove(perform: moveItems)
                     Button("Add fixed cost") { showAdd = true }
-                    LabeledContent("Total", value: Formatters.eur(items.reduce(Decimal(0)) { $0 + $1.amount }))
+                    LabeledContent("Total", value: Formatters.base(items.reduce(Decimal(0)) { $0 + $1.amount }))
                         .bold()
                 } header: {
                     HStack {
@@ -127,6 +164,8 @@ struct SettingsView: View {
                 groceriesText = Formatters.plain(defaults.budgetGroceries)
                 leisureText = Formatters.plain(defaults.budgetLeisure)
                 householdText = Formatters.plain(defaults.budgetHousehold)
+                currencyText = defaults.baseCurrency
+                thresholdText = "\(NSDecimalNumber(decimal: defaults.warningThreshold * 100).intValue)"
                 try? service.seedFixedItemsIfNeeded()
             }
             .sheet(isPresented: $showAdd) {
@@ -152,7 +191,7 @@ struct SettingsView: View {
                     try? service.applyDefaultsChange()
                     DataChangeHandler.schedule(context: context)
                 }
-            Text("€").foregroundStyle(.secondary)
+            Text(defaults.baseCurrency).foregroundStyle(.secondary)
         }
     }
 

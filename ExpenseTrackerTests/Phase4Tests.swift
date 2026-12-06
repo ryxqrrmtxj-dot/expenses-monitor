@@ -20,7 +20,7 @@ struct BudgetAlertPlannerTests {
         let rows = [row(.groceries, budget: 180, spent: 153)]
         let first = BudgetAlertPlanner.plan(monthKey: month, rows: rows, fired: [])
         #expect(first.alerts.count == 1 && first.alerts[0].level == .warning)
-        #expect(first.alerts[0].body == "Groceries at 85 % of budget (\(Formatters.eur(153)) of \(Formatters.eur(180)))")
+        #expect(first.alerts[0].body == "Groceries at 85 % of budget (\(Formatters.base(153)) of \(Formatters.base(180)))")
         let second = BudgetAlertPlanner.plan(monthKey: month, rows: rows, fired: Set(first.keysToMark))
         #expect(second.alerts.isEmpty)
     }
@@ -29,7 +29,7 @@ struct BudgetAlertPlannerTests {
         let warn = BudgetAlertPlanner.firedKey(month: month, category: .groceries, level: "80")
         let r = BudgetAlertPlanner.plan(monthKey: month, rows: [row(.groceries, budget: 180, spent: 190)], fired: [warn])
         #expect(r.alerts.count == 1 && r.alerts[0].level == .over)
-        #expect(r.alerts[0].body == "Groceries over budget (\(Formatters.eur(190)) of \(Formatters.eur(180)))")
+        #expect(r.alerts[0].body == "Groceries over budget (\(Formatters.base(190)) of \(Formatters.base(180)))")
     }
 
     @Test func jumpToOverSendsOnlyOverAndMarksBoth() {
@@ -77,7 +77,7 @@ struct NotificationServiceTests {
 
     @Test func bodyFormat() {
         let body = NotificationFormatter.expenseBody(amount: Decimal(string: "12.40")!, currency: "EUR", merchant: "REWE", category: "Groceries")
-        #expect(body == "\(Formatters.eur(Decimal(string: "12.40")!)) · REWE → Groceries")
+        #expect(body == "\(Formatters.base(Decimal(string: "12.40")!)) · REWE → Groceries")
         #expect(body.hasSuffix(" · REWE → Groceries") && body.hasPrefix("12,40"))
     }
 
@@ -100,7 +100,7 @@ struct NotificationServiceTests {
         let (svc, center, _) = make()
         let context = ModelContext(try Persistence.makeInMemoryContainer())
         let key = MonthKey.key(for: Date())
-        context.insert(MonthSettings(monthKey: key, fixedGenerated: true))
+        context.insert(MonthSettings(monthKey: key, budgetGroceries: 180, fixedGenerated: true))
         context.insert(Expense(date: Date(), merchant: "x", merchantNormalized: "x", amount: 150, category: Category.groceries.rawValue))
         try context.save()
         await svc.checkBudgets(context: context, monthKey: key)

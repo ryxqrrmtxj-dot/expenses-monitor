@@ -46,9 +46,9 @@ struct ExpenseDetailView: View {
                 }
                 LabeledContent("Card", value: expense.card ?? "-")
             }
-            if expense.currency != "EUR" {
+            if expense.currency != AppDefaults.standard.baseCurrency {
                 Section("Review") {
-                    TextField("Amount in EUR", text: $eurText).keyboardType(.numbersAndPunctuation)
+                    TextField("Amount in \(AppDefaults.standard.baseCurrency)", text: $eurText).keyboardType(.numbersAndPunctuation)
                     Button("Mark reviewed") { markReviewed() }
                 }
             }
@@ -111,7 +111,7 @@ struct ExpenseDetailView: View {
             if expense.originalAmount == nil { expense.originalAmount = expense.amount }
             if expense.originalCurrency == nil { expense.originalCurrency = expense.currency }
             expense.amount = eur
-            expense.currency = "EUR"
+            expense.currency = AppDefaults.standard.baseCurrency
             expense.needsReview = false
             try context.save()
             budgetCheck([expense.date])

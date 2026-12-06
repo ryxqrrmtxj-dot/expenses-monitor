@@ -3,6 +3,10 @@ import SwiftData
 
 @main
 struct ExpenseTrackerApp: App {
+    init() {
+        AppDefaults.standard.migrateLegacyDefaultsIfNeeded()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()

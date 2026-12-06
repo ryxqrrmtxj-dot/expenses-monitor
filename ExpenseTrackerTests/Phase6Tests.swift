@@ -84,7 +84,7 @@ struct BackupTests {
                                category: "Fixed", categorySource: "manual", rawInput: "x", createdAt: when, isFixed: true,
                                originalAmount: dec("7.01"), originalCurrency: "USD"))
         context.insert(LearnedMapping(merchantKey: "rewe", category: "Groceries", updatedAt: when))
-        context.insert(MonthSettings(monthKey: "2026-12"))
+        context.insert(MonthSettings(monthKey: "2026-12", income: 1000, budgetGroceries: 180, budgetLeisure: 60, budgetHousehold: 40))
         context.insert(IncomeEntry(date: when, source: "Job", note: "n", amount: dec("50.25")))
         context.insert(FixedCostItem(name: "Rent", amount: dec("410.00"), order: 0))
         try context.save()

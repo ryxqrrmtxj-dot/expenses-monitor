@@ -93,7 +93,7 @@ struct MonthView: View {
     private func totalCell(_ title: String, _ value: Decimal, _ color: Color) -> some View {
         VStack {
             Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(Formatters.eur(value)).font(.subheadline.bold()).foregroundStyle(color)
+            Text(Formatters.base(value)).font(.subheadline.bold()).foregroundStyle(color)
                 .minimumScaleFactor(0.7).lineLimit(1)
         }
         .frame(maxWidth: .infinity)
@@ -121,9 +121,9 @@ struct MonthView: View {
                     HStack {
                         Text(row.category.rawValue).font(.subheadline)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Text(Formatters.eur(row.budget)).frame(width: 76, alignment: .trailing)
-                        Text(Formatters.eur(row.spent)).frame(width: 76, alignment: .trailing)
-                        Text(Formatters.eur(row.left)).frame(width: 76, alignment: .trailing)
+                        Text(Formatters.base(row.budget)).frame(width: 76, alignment: .trailing)
+                        Text(Formatters.base(row.spent)).frame(width: 76, alignment: .trailing)
+                        Text(Formatters.base(row.left)).frame(width: 76, alignment: .trailing)
                             .foregroundStyle(color(row.status))
                     }
                     .font(.caption).lineLimit(1).minimumScaleFactor(0.7)
@@ -150,7 +150,7 @@ struct MonthView: View {
                 HStack {
                     Text("Monthly income").foregroundStyle(.primary)
                     Spacer()
-                    Text(Formatters.eur(settings.income)).foregroundStyle(.secondary)
+                    Text(Formatters.base(settings.income)).foregroundStyle(.secondary)
                 }
             }
             ForEach(monthIncome) { entry in
@@ -158,7 +158,7 @@ struct MonthView: View {
                     HStack {
                         Text(entry.source.isEmpty ? "Income" : entry.source)
                         Spacer()
-                        Text(Formatters.eur(entry.amount)).foregroundStyle(.green)
+                        Text(Formatters.base(entry.amount)).foregroundStyle(.green)
                     }
                     Text([Formatters.date.string(from: entry.date), entry.note].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary)

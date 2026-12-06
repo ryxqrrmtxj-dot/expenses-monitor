@@ -20,7 +20,7 @@ enum AmountParserError: LocalizedError, Equatable {
 enum AmountParser {
     private static let symbols: [(String, String)] = [("€", "EUR"), ("$", "USD"), ("£", "GBP")]
 
-    static func parse(_ text: String) throws -> ParsedAmount {
+    static func parse(_ text: String, defaultCurrency: String = AppDefaults.standard.baseCurrency) throws -> ParsedAmount {
         var s = text
         for space in ["\u{00A0}", "\u{202F}", "\u{2009}"] { s = s.replacingOccurrences(of: space, with: " ") }
         for minus in ["\u{2212}", "\u{2013}", "\u{2012}"] { s = s.replacingOccurrences(of: minus, with: "-") }
@@ -52,7 +52,7 @@ enum AmountParser {
               let value = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX"))
         else { throw AmountParserError.invalid(text) }
 
-        return ParsedAmount(value: negative ? -value : value, currency: currency ?? "EUR")
+        return ParsedAmount(value: negative ? -value : value, currency: currency ?? defaultCurrency)
     }
 
     /// Returns a plain "123.45" string, or nil when the separators/grouping are malformed.

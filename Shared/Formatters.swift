@@ -3,10 +3,6 @@ import Foundation
 enum Formatters {
     static let locale = Locale(identifier: "de_DE")
 
-    static func eur(_ value: Decimal) -> String {
-        currency(value, code: "EUR")
-    }
-
     static func currency(_ value: Decimal, code: String) -> String {
         value.formatted(.currency(code: code).locale(locale))
     }

@@ -10,6 +10,7 @@ private func testDefaults(firstUse: String? = "2026-01") -> AppDefaults {
     let name = "test-\(UUID().uuidString)"
     let d = AppDefaults(store: UserDefaults(suiteName: name)!)
     d.firstUseMonth = firstUse
+    TestFixtures.applyLegacyAmounts(to: d)
     return d
 }
 
@@ -23,10 +24,10 @@ private func expense(_ amount: String, _ cat: Category, key: String = "2026-12",
 }
 
 private func fixedExpenses(key: String = "2026-12") -> [Expense] {
-    MonthService.seedTemplate.map { expense($0.1, .fixed, key: key, fixed: true) }
+    TestFixtures.fixedTemplate.map { expense($0.1, .fixed, key: key, fixed: true) }
 }
 
-private let settings = MonthSettings(monthKey: "2026-12")
+private let settings = MonthSettings(monthKey: "2026-12", income: 1000, budgetGroceries: 180, budgetLeisure: 60, budgetHousehold: 40)
 
 struct MonthCalculatorTests {
     private func row(_ s: MonthSummary, _ c: Category) -> CategoryRow { s.rows.first { $0.category == c }! }
@@ -89,8 +90,9 @@ struct MonthCalculatorTests {
 
 @MainActor
 struct MonthServiceTests {
-    private func service(_ defaults: AppDefaults, now: Date = date("2026-12", day: 14)) throws -> (MonthService, ModelContext) {
+    private func service(_ defaults: AppDefaults, now: Date = date("2026-12", day: 14), seeded: Bool = true) throws -> (MonthService, ModelContext) {
         let context = ModelContext(try Persistence.makeInMemoryContainer())
+        if seeded { try TestFixtures.insertFixedTemplate(into: context) }
         return (MonthService(context: context, defaults: defaults, now: { now }), context)
     }
 
@@ -142,6 +144,7 @@ struct MonthServiceTests {
     @Test func manualEntryAndUnknownMerchant() async throws {
         let defaults = testDefaults()
         let context = ModelContext(try Persistence.makeInMemoryContainer())
+        try TestFixtures.insertFixedTemplate(into: context)
         var logger = ExpenseLogger(context: context)
         logger.defaults = defaults
         let e = try logger.addManual(date: date("2026-12"), description: "Flohmarkt", amountText: "7,50", category: .leisure)

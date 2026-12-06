@@ -21,7 +21,7 @@ struct ExpenseLogger {
     func log(merchant: String, amountText: String, date: Date, card: String?, source: LogSource) async throws -> LogOutcome {
         let rawInput = "merchant=\(merchant); amount=\(amountText); card=\(card ?? "-"); date=\(ISO8601DateFormatter().string(from: date))"
         do {
-            let parsed = try AmountParser.parse(amountText)
+            let parsed = try AmountParser.parse(amountText, defaultCurrency: defaults.baseCurrency)
             let cleaned = MerchantNormalizer.normalize(merchant)
             let normalized = cleaned.isEmpty ? Expense.unknownMerchant : cleaned
             let key = MerchantNormalizer.key(normalized)
@@ -57,11 +57,11 @@ struct ExpenseLogger {
                 card: card,
                 category: category.rawValue,
                 categorySource: categorySource.rawValue,
-                needsReview: parsed.currency != "EUR",
+                needsReview: parsed.currency != defaults.baseCurrency,
                 rawInput: rawInput,
                 createdAt: current,
-                originalAmount: parsed.currency != "EUR" ? parsed.value : nil,
-                originalCurrency: parsed.currency != "EUR" ? parsed.currency : nil
+                originalAmount: parsed.currency != defaults.baseCurrency ? parsed.value : nil,
+                originalCurrency: parsed.currency != defaults.baseCurrency ? parsed.currency : nil
             )
             context.insert(expense)
             try context.save()
@@ -79,11 +79,11 @@ struct ExpenseLogger {
     /// Manual entry (no duplicate guard, no intent log).
     @discardableResult
     func addManual(date: Date, description: String, amountText: String, category: Category) throws -> Expense {
-        let parsed = try AmountParser.parse(amountText)
+        let parsed = try AmountParser.parse(amountText, defaultCurrency: defaults.baseCurrency)
         let cleaned = MerchantNormalizer.normalize(description)
         let normalized = cleaned.isEmpty ? Expense.unknownMerchant : cleaned
         try MonthService(context: context, defaults: defaults, now: now).ensureMonth(MonthKey.key(for: date))
-        let foreign = parsed.currency != "EUR"
+        let foreign = parsed.currency != defaults.baseCurrency
         let expense = Expense(
             date: date,
             merchant: description.trimmingCharacters(in: .whitespacesAndNewlines),

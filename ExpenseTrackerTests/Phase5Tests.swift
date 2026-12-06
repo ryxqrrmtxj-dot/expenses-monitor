@@ -71,7 +71,7 @@ private func sampleInput() -> ExportInput {
         ExportExpense(date: day(key, d), createdAt: day(key, d), merchant: m, category: cat.rawValue, amount: dec(a),
                       currency: cur, isFixed: fixed, originalAmount: orig.map(dec))
     }
-    var expenses = MonthService.seedTemplate.map { ex("2026-12", 1, $0.0, .fixed, $0.1, fixed: true) }
+    var expenses = TestFixtures.fixedTemplate.map { ex("2026-12", 1, $0.0, .fixed, $0.1, fixed: true) }
     expenses += [
         ex("2026-12", 9, "Later shop", .groceries, "100"),
         ex("2026-12", 3, "REWE", .groceries, "50"),
@@ -83,7 +83,7 @@ private func sampleInput() -> ExportInput {
     return ExportInput(
         expenses: expenses,
         income: [ExportIncome(date: day("2026-12", 10), source: "Job", note: "Bonus & co", amount: 50)],
-        monthSettings: [:], fixedTemplateOrder: MonthService.seedTemplate.map(\.0),
+        monthSettings: [:], fixedTemplateOrder: TestFixtures.fixedTemplate.map(\.0),
         firstUseMonth: "2026-11", currentMonth: "2026-12",
         defaultSettings: ExportMonthSettings(income: 1000, groceries: 180, leisure: 60, household: 40))
 }
@@ -152,7 +152,7 @@ struct WorkbookBuilderTests {
                     currency: $0.currency, category: $0.category, isFixed: $0.isFixed)
         }
         let incomes = input.income.map { IncomeEntry(date: $0.date, source: $0.source, note: $0.note, amount: $0.amount) }
-        let settings = MonthSettings(monthKey: key)
+        let settings = MonthSettings(monthKey: key, income: 1000, budgetGroceries: 180, budgetLeisure: 60, budgetHousehold: 40)
         let summary = MonthCalculator.summary(expenses: models, incomeEntries: incomes, settings: settings)
 
         func cached(_ r: Int, _ c: Int) -> Decimal? {

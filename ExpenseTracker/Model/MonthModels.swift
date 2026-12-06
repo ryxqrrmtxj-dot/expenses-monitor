@@ -10,8 +10,8 @@ final class MonthSettings {
     var budgetHousehold: Decimal
     var fixedGenerated: Bool
 
-    init(monthKey: String, income: Decimal = 1000, budgetGroceries: Decimal = 180,
-         budgetLeisure: Decimal = 60, budgetHousehold: Decimal = 40, fixedGenerated: Bool = false) {
+    init(monthKey: String, income: Decimal = 0, budgetGroceries: Decimal = 0,
+         budgetLeisure: Decimal = 0, budgetHousehold: Decimal = 0, fixedGenerated: Bool = false) {
         self.monthKey = monthKey
         self.income = income
         self.budgetGroceries = budgetGroceries

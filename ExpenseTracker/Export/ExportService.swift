@@ -31,7 +31,8 @@ enum ExportService {
             expenses: expenses, income: income, monthSettings: settings, fixedTemplateOrder: template,
             firstUseMonth: defaults.firstUseMonth, currentMonth: MonthKey.key(for: now),
             defaultSettings: ExportMonthSettings(income: defaults.income, groceries: defaults.budgetGroceries,
-                                                 leisure: defaults.budgetLeisure, household: defaults.budgetHousehold))
+                                                 leisure: defaults.budgetLeisure, household: defaults.budgetHousehold),
+            baseCurrency: defaults.baseCurrency)
     }
 
     /// Writes Expenses.xlsx atomically. Never throws; records the outcome in `store`.

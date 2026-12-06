@@ -25,7 +25,7 @@ final class Expense {
         merchant: String,
         merchantNormalized: String,
         amount: Decimal,
-        currency: String = "EUR",
+        currency: String = AppDefaults.standard.baseCurrency,
         card: String? = nil,
         category: String = Category.uncategorized.rawValue,
         categorySource: String = CategorySource.default.rawValue,
@@ -53,7 +53,7 @@ final class Expense {
         self.originalCurrency = originalCurrency
     }
 
-    var countsInTotals: Bool { currency == "EUR" }
+    var countsInTotals: Bool { currency == AppDefaults.standard.baseCurrency }
 
     static let unknownMerchant = "Unknown merchant"
 

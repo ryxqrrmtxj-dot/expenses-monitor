@@ -13,6 +13,7 @@ struct WidgetSnapshot: Codable, Equatable {
     var moneyLeft: Decimal
     var top: [CategoryLeft]
     var updatedAt: Date
+    var currencyCode: String = "EUR"
 
     static func encoder() -> JSONEncoder {
         let e = JSONEncoder()
@@ -24,6 +25,19 @@ struct WidgetSnapshot: Codable, Equatable {
         let d = JSONDecoder()
         d.dateDecodingStrategy = .iso8601
         return d
+    }
+}
+
+extension WidgetSnapshot {
+    /// Snapshots written before `currencyCode` existed decode with "EUR".
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        monthKey = try c.decode(String.self, forKey: .monthKey)
+        monthTitle = try c.decode(String.self, forKey: .monthTitle)
+        moneyLeft = try c.decode(Decimal.self, forKey: .moneyLeft)
+        top = try c.decode([CategoryLeft].self, forKey: .top)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        currencyCode = try c.decodeIfPresent(String.self, forKey: .currencyCode) ?? "EUR"
     }
 }
 

@@ -6,28 +6,11 @@ struct MonthService {
     var defaults: AppDefaults = .standard
     var now: () -> Date = { Date() }
 
-    static let seedTemplate: [(String, String)] = [
-        ("Rent", "410.00"),
-        ("Health insurance", "140.00"),
-        ("Spotify", "7.00"),
-        ("Semester fee set aside", "80.00"),
-        ("Phone & internet", "15.00"),
-        ("Electricity", "30.00"),
-        ("Rundfunkbeitrag (1/3)", "6.12"),
-        ("Liability insurance", "4.00"),
-    ]
-
     var currentKey: String { MonthKey.key(for: now()) }
 
-    /// Seeds the fixed-cost template once (first use only).
+    /// Marks first use as done. New installs start with an empty fixed-cost list.
     func seedFixedItemsIfNeeded() throws {
-        guard !defaults.fixedSeeded else { return }
         defaults.fixedSeeded = true
-        guard try context.fetchCount(FetchDescriptor<FixedCostItem>()) == 0 else { return }
-        for (i, item) in Self.seedTemplate.enumerated() {
-            context.insert(FixedCostItem(name: item.0, amount: Decimal(string: item.1, locale: Locale(identifier: "en_US_POSIX"))!, order: i))
-        }
-        try context.save()
     }
 
     /// "yyyy-MM" of the first use: stored, else month of the oldest expense, else the current month.
@@ -43,6 +26,7 @@ struct MonthService {
     /// Creates the month's settings and fixed expenses if missing. Returns nil for months before first use.
     @discardableResult
     func ensureMonth(_ key: String) throws -> MonthSettings? {
+        defaults.migrateLegacyDefaultsIfNeeded()
         try seedFixedItemsIfNeeded()
         guard key >= (try firstUseMonth()) else { return nil }
         let settings = try fetchSettings(key) ?? {
