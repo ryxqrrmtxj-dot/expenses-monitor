@@ -37,12 +37,14 @@ struct ExpenseFilter: Equatable {
     var to: Date?
     var reviewOnly = false
     var search = ""
+    var merchantNormalizedExact: String?
+    var excludeFixed = false
 
     private var trimmedSearch: String { search.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     /// Category, date range or review filters (the search text is not a chip).
     var hasChips: Bool { category != nil || from != nil || to != nil || reviewOnly }
-    var isActive: Bool { hasChips || !trimmedSearch.isEmpty }
+    var isActive: Bool { hasChips || !trimmedSearch.isEmpty || merchantNormalizedExact != nil || excludeFixed }
 
     mutating func clearChips() {
         category = nil; from = nil; to = nil; reviewOnly = false
@@ -55,6 +57,13 @@ struct ExpenseFilter: Equatable {
         if let from, day < calendar.startOfDay(for: from) { return false }
         if let to, day > calendar.startOfDay(for: to) { return false }
         if reviewOnly && !e.needsReview { return false }
+        if excludeFixed && e.isFixed { return false }
+        if let exact = merchantNormalizedExact?.trimmingCharacters(in: .whitespacesAndNewlines), !exact.isEmpty {
+            let key = e.merchantNormalized.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? e.displayMerchant
+                : e.merchantNormalized
+            if key.caseInsensitiveCompare(exact) != .orderedSame { return false }
+        }
         let q = trimmedSearch
         if !q.isEmpty,
            !e.merchant.localizedCaseInsensitiveContains(q),
