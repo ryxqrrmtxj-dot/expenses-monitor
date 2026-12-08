@@ -326,4 +326,17 @@ struct LocaleDecimalSplitterTests {
         #expect(wholeOnly.whole == "1.234\u{00A0}€")
         #expect(wholeOnly.fraction == "")
     }
+
+    @Test func scrubChartBarBoundsAnchorAtZeroForPositiveAndMixedValues() {
+        let positive = ScrubChartBarScale.bounds(of: [1056, 1358])
+        #expect(positive.lo == 0)
+        #expect(positive.hi == 1358)
+        let decNorm = ScrubChartBarScale.normalize(1056, bounds: positive)
+        #expect(abs(decNorm - (1056.0 / 1358.0)) < 0.0001)
+
+        let mixed = ScrubChartBarScale.bounds(of: [-200, 800])
+        #expect(mixed.lo == -200)
+        #expect(mixed.hi == 800)
+        #expect(abs(ScrubChartBarScale.normalize(0, bounds: mixed) - 0.2) < 0.0001)
+    }
 }

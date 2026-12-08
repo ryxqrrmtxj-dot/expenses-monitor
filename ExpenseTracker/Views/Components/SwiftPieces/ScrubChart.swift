@@ -135,13 +135,17 @@ public struct ScrubChart<Format: FormatStyle>: View where Format.FormatInput == 
     private var rangeIndex: Int { min(max(rangeBinding?.wrappedValue ?? internalRange, 0), max(series.count - 1, 0)) }
     private var points: [Point] { series.isEmpty ? [] : series[rangeIndex].points }
     private var isEmpty: Bool { points.isEmpty }
-    private var bounds: (lo: Double, hi: Double) { Self.bounds(of: points) }
-    private static func bounds(of points: [Point]) -> (lo: Double, hi: Double) {
+    private var bounds: (lo: Double, hi: Double) { Self.bounds(of: points, mode: mode) }
+    private static func bounds(of points: [Point], mode: Mode) -> (lo: Double, hi: Double) {
         let values = points.map(\.value)
+        if mode == .bars {
+            return ScrubChartBarScale.bounds(of: values)
+        }
         let lo = values.min() ?? 0, hi = values.max() ?? 1
         return hi - lo < .ulpOfOne ? (lo - 1, hi + 1) : (lo, hi)
     }
-    private func norm(_ value: Double) -> Double { (value - bounds.lo) / (bounds.hi - bounds.lo) }
+    private func norm(_ value: Double) -> Double { ScrubChartBarScale.normalize(value, bounds: bounds) }
+    private var barBaseline: Double { norm(0) }
     private func fraction(_ index: Int) -> Double {
         guard let first = points.first, let last = points.last, last.date > first.date else { return 0 }
         return points[index].date.timeIntervalSince(first.date) / last.date.timeIntervalSince(first.date)
@@ -269,14 +273,16 @@ public struct ScrubChart<Format: FormatStyle>: View where Format.FormatInput == 
                 }
             } else {
                 ForEach(Array(normalized.enumerated()), id: \.offset) { index, y in
-                    BarMark(x: .value("Position", Double(index)), yStart: .value("Floor", Self.barFloor), yEnd: .value("Value", y), width: .fixed(barWidth))
+                    let yStart = min(barBaseline, y)
+                    let yEnd = max(barBaseline, y)
+                    BarMark(x: .value("Position", Double(index)), yStart: .value("Floor", yStart), yEnd: .value("Value", yEnd), width: .fixed(barWidth))
                         .clipShape(.rect(cornerRadius: min(6, barWidth / 2), style: .continuous))
                         .foregroundStyle(barHighlighted(index) ? style.accent : tint)
                         .opacity(barOpacity(index))
                 }
             }
-            // The first value, read from the plotted series so it moves with the line through a morph.
-            RuleMark(y: .value("Baseline", normalized.first ?? 0.5))
+            // The baseline: zero in bar mode, first value in line mode.
+            RuleMark(y: .value("Baseline", mode == .bars ? barBaseline : (normalized.first ?? 0.5)))
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 5]))
                 .foregroundStyle(style.muted.opacity(0.6))
             if let span = rangeSpan, mode == .line {
@@ -779,12 +785,14 @@ public struct ScrubChart<Format: FormatStyle>: View where Format.FormatInput == 
         }
     }
 
-    /// Where the series unfolds from when data first arrives: the line flat on its first value, the bars on the floor.
+    /// Where the series unfolds from when data first arrives: the line flat on its first value, the bars on zero.
     private static func unfoldStart(_ points: [Point], mode: Mode, samples: Int) -> [Double] {
         guard let first = points.first else { return [] }
-        guard mode == .line else { return Array(repeating: barFloor, count: points.count) }
-        let (lo, hi) = Self.bounds(of: points)
-        return Array(repeating: (first.value - lo) / (hi - lo), count: samples)
+        let b = Self.bounds(of: points, mode: mode)
+        guard mode == .line else {
+            return Array(repeating: ScrubChartBarScale.normalize(0, bounds: b), count: points.count)
+        }
+        return Array(repeating: ScrubChartBarScale.normalize(first.value, bounds: b), count: samples)
     }
 
     private static func resample(_ points: [Point], count: Int) -> [Double] {
@@ -864,6 +872,19 @@ public struct ScrubChart<Format: FormatStyle>: View where Format.FormatInput == 
         }
         let delta = last.value - first.value
         return "\(format.format(last.value)), \(delta >= 0 ? "up" : "down") \(format.format(abs(delta)))"
+    }
+}
+
+/// Zero-anchored normalization for `ScrubChart` bar mode so bar heights stay proportional to true amounts.
+enum ScrubChartBarScale {
+    static func bounds(of values: [Double]) -> (lo: Double, hi: Double) {
+        let lo = min(values.min() ?? 0, 0)
+        let hi = max(values.max() ?? 1, 0)
+        return hi - lo < .ulpOfOne ? (lo, lo + 1) : (lo, hi)
+    }
+
+    static func normalize(_ value: Double, bounds: (lo: Double, hi: Double)) -> Double {
+        (value - bounds.lo) / (bounds.hi - bounds.lo)
     }
 }
 
