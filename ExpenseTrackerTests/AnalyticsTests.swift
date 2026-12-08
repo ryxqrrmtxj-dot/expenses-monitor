@@ -310,3 +310,20 @@ struct AnalyticsCalculatorTests {
         #expect(matches[0].id == rewe.id)
     }
 }
+
+struct LocaleDecimalSplitterTests {
+    @Test func detectsGermanDecimalSeparatorFromCurrencyFormat() {
+        let format = FloatingPointFormatStyle<Double>.Currency(code: "EUR").locale(Locale(identifier: "de_DE"))
+        #expect(LocaleDecimalSplitter.separator(of: format) == ",")
+    }
+
+    @Test func splitsGermanCurrencyDecimalsAndNeverSplitsThousandsDot() {
+        let withCents = LocaleDecimalSplitter.split("1.234,56\u{00A0}€", separator: ",")
+        #expect(withCents.whole == "1.234")
+        #expect(withCents.fraction == ",56\u{00A0}€")
+
+        let wholeOnly = LocaleDecimalSplitter.split("1.234\u{00A0}€", separator: ",")
+        #expect(wholeOnly.whole == "1.234\u{00A0}€")
+        #expect(wholeOnly.fraction == "")
+    }
+}
