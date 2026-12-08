@@ -8,8 +8,9 @@ struct RootView: View {
     @State private var tab: Int = {
         #if DEBUG
         switch DemoData.initialTab {
-        case "expenses": return 1
-        case "settings": return 2
+        case "analysis": return 1
+        case "expenses": return 2
+        case "settings": return 3
         default: return 0
         }
         #else
@@ -27,14 +28,17 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $tab) {
             MonthView()
-                .tabItem { Label("Month", systemImage: "calendar") }
+                .tabItem { Label("Dashboard", systemImage: "rectangle.grid.2x2") }
                 .tag(0)
+            AnalysisView()
+                .tabItem { Label("Analysis", systemImage: "chart.bar.xaxis") }
+                .tag(1)
             ExpensesView()
                 .tabItem { Label("Expenses", systemImage: "list.bullet") }
-                .tag(1)
+                .tag(2)
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gear") }
-                .tag(2)
+                .tag(3)
         }
         .fullScreenCover(isPresented: $showOnboarding) { OnboardingView() }
         .overlay {

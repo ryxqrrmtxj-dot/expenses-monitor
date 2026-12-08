@@ -6,7 +6,7 @@ import SwiftData
 enum DemoData {
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains("-demoData") }
 
-    /// `-initialTab expenses` (or month/settings) selects the starting tab.
+    /// `-initialTab analysis` (or dashboard/month/expenses/settings) selects the starting tab.
     static var initialTab: String? {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-initialTab"), i + 1 < args.count else { return nil }
@@ -34,9 +34,9 @@ enum DemoData {
         let defaults = AppDefaults.standard
         defaults.baseCurrency = "EUR"
         defaults.income = 2400
-        defaults.budgetGroceries = 250
-        defaults.budgetLeisure = 120
-        defaults.budgetHousehold = 80
+        defaults.budgetGroceries = 320
+        defaults.budgetLeisure = 180
+        defaults.budgetHousehold = 110
         defaults.fixedSeeded = true
         defaults.onboardingCompleted = true
         defaults.store.set(true, forKey: "legacyDefaultsMigrated")
@@ -51,9 +51,11 @@ enum DemoData {
 
         func monthDate(_ monthsBack: Int, day: Int, hour: Int = 12) -> Date {
             let start = MonthKey.startDate(MonthKey.adding(-monthsBack, to: currentKey))
-            let d = monthsBack == 0 ? min(day, todayDay) : day
+            let maxDay = monthsBack == 0 ? max(todayDay, 1) : (cal.range(of: .day, in: .month, for: start)?.count ?? 28)
+            let d = min(max(day, 1), maxDay)
             return cal.date(byAdding: DateComponents(day: d - 1, hour: hour), to: start) ?? start
         }
+
         func add(_ monthsBack: Int, _ day: Int, _ merchant: String, _ amount: Decimal, _ category: Category,
                  source: CategorySource = .rule, card: String? = "Visa 4242", currency: String = "EUR",
                  review: Bool = false, original: (Decimal, String)? = nil, fixed: Bool = false, at date: Date? = nil) {
@@ -64,32 +66,59 @@ enum DemoData {
                 isFixed: fixed, originalAmount: original?.0, originalCurrency: original?.1))
         }
 
-        let groceries: [Decimal] = [212, 187, 240, 205, 176, 228]
-        let leisure: [Decimal] = [98, 64, 131, 87, 110, 142]
-        let household: [Decimal] = [35, 52, 28, 61, 44, 30]
+        // Seed 6 months of realistic budgets, fixed costs, and varied weekly variable spending.
+        let groceries: [Decimal] = [148, 286, 312, 264, 241, 295]
+        let leisure: [Decimal] = [92, 148, 174, 126, 138, 162]
+        let household: [Decimal] = [48, 84, 62, 95, 58, 72]
+
         for back in 0...5 {
-            let cat = Category.self
-            context.insert(MonthSettings(monthKey: MonthKey.adding(-back, to: currentKey), income: 2400,
-                                         budgetGroceries: 250, budgetLeisure: 120, budgetHousehold: 80, fixedGenerated: true))
-            for f in fixed { add(back, 1, f.0, f.1, cat.fixed, source: .manual, card: nil, fixed: true) }
-            add(back, 2, "REWE", groceries[back] * 0.6, cat.groceries)
-            add(back, 4, "Lidl", groceries[back] * 0.4, cat.groceries)
-            add(back, 3, "Cinema Cubix", leisure[back] * 0.4, cat.leisure)
-            add(back, 5, "Cafe Einstein", leisure[back] * 0.6, cat.leisure)
-            add(back, 3, "IKEA", household[back], cat.household, source: .learned)
+            context.insert(MonthSettings(
+                monthKey: MonthKey.adding(-back, to: currentKey),
+                income: 2400,
+                budgetGroceries: 320,
+                budgetLeisure: 180,
+                budgetHousehold: 110,
+                fixedGenerated: true
+            ))
+            for f in fixed { add(back, 1, f.0, f.1, .fixed, source: .manual, card: nil, fixed: true) }
+
+            if back > 0 {
+                add(back, 2, "REWE", groceries[back] * 0.32, .groceries)
+                add(back, 7, "Lidl", groceries[back] * 0.24, .groceries)
+                add(back, 13, "REWE", groceries[back] * 0.26, .groceries)
+                add(back, 21, "Bäckerei Müller", groceries[back] * 0.18, .groceries)
+
+                add(back, 5, "Cafe Einstein", leisure[back] * 0.30, .leisure)
+                add(back, 11, "Cinema Cubix", leisure[back] * 0.25, .leisure)
+                add(back, 17, "Deutsche Bahn", leisure[back] * 0.25, .leisure, card: "Debit 1187")
+                add(back, 24, "Starbucks", leisure[back] * 0.20, .leisure)
+
+                add(back, 9, "DM Drogerie", household[back] * 0.45, .household)
+                add(back, 19, "IKEA", household[back] * 0.55, .household, source: .learned)
+            }
         }
 
-        // Recent days for the Expenses tab grouping.
+        // Current month & recent days for rich Dashboard, Heatmap, and Expenses views.
         let today = now
-        let yesterday = cal.date(byAdding: .day, value: -1, to: now) ?? now
-        let twoAgo = cal.date(byAdding: .day, value: -2, to: now) ?? now
-        add(0, 1, "Bäckerei Müller", 4.80, .groceries, at: today)
-        add(0, 1, "Starbucks", 5.60, .leisure, source: .ai, at: today)
-        add(0, 1, "Notion", 24.99, .uncategorized, source: .default, currency: "USD", review: true, at: yesterday)
-        add(0, 1, "Kiosk am Eck", 12.50, .uncategorized, source: .default, review: true, at: yesterday)
-        add(0, 1, "Zalando return", -35, .household, source: .manual, at: twoAgo)
-        add(0, 1, "Deutsche Bahn", 29.90, .leisure, source: .manual, card: "Debit 1187", at: twoAgo)
+        func daysAgo(_ n: Int, hour: Int = 13) -> Date {
+            let base = cal.date(byAdding: .day, value: -n, to: today) ?? today
+            return cal.date(bySettingHour: hour, minute: 15, second: 0, of: base) ?? base
+        }
 
+        add(0, 1, "Bäckerei Müller", 4.80, .groceries, at: daysAgo(0, hour: 8))
+        add(0, 1, "Starbucks", 5.60, .leisure, source: .ai, at: daysAgo(0, hour: 11))
+        add(0, 1, "REWE", 42.30, .groceries, at: daysAgo(1, hour: 17))
+        add(0, 1, "Notion", 24.99, .uncategorized, source: .default, currency: "USD", review: true, at: daysAgo(1, hour: 10))
+        add(0, 1, "Kiosk am Eck", 12.50, .uncategorized, source: .default, review: true, at: daysAgo(2, hour: 19))
+        add(0, 1, "Deutsche Bahn", 29.90, .leisure, source: .manual, card: "Debit 1187", at: daysAgo(2, hour: 14))
+        add(0, 1, "DM Drogerie", 26.40, .household, at: daysAgo(3, hour: 16))
+        add(0, 1, "Lidl", 38.90, .groceries, at: daysAgo(4, hour: 18))
+        add(0, 1, "Cafe Einstein", 18.50, .leisure, at: daysAgo(5, hour: 15))
+        add(0, 1, "IKEA", 54.00, .household, source: .learned, at: daysAgo(6, hour: 14))
+        add(0, 1, "Zalando return", -35.00, .household, source: .manual, at: daysAgo(6, hour: 11))
+        add(0, 1, "REWE", 47.60, .groceries, at: daysAgo(7, hour: 18))
+
+        // Extra income
         let freelance = monthDate(0, day: 1)
         context.insert(IncomeEntry(date: freelance, source: "Freelance", note: "Website project", amount: 350))
         context.insert(IncomeEntry(date: monthDate(1, day: 10), source: "Gift", amount: 50))
