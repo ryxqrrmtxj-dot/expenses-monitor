@@ -605,6 +605,8 @@ private struct BudgetRow: View {
                 Text(row.category.rawValue)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Spacer(minLength: 8)
                 if isPaid {
                     HStack(spacing: 4) {

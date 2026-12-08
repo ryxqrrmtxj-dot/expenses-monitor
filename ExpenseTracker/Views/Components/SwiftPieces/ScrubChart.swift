@@ -836,7 +836,11 @@ public struct ScrubChart<Format: FormatStyle>: View where Format.FormatInput == 
 
     private func axisLabel(atChartX x: Double) -> String {
         guard let first = points.first, let last = points.last else { return "" }
-        let f = mode == .line ? x / Double(sampleCount - 1) : x / Double(max(points.count - 1, 1))
+        if mode == .bars {
+            let idx = min(max(Int(x.rounded()), 0), points.count - 1)
+            return dateLabel(points[idx].date)
+        }
+        let f = x / Double(max(sampleCount - 1, 1))
         let date = first.date.addingTimeInterval(last.date.timeIntervalSince(first.date) * f)
         return dateLabel(date)
     }

@@ -197,7 +197,7 @@ public struct LiveStat<Format: FormatStyle>: View where Format.FormatInput == Do
             }
         }
         .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // The drawer's edge uncovers the detail row, so the content is clipped to the panel.
         .clipShape(.rect(cornerRadius: 20, style: .continuous))
         .pieceLiquid(.rect(cornerRadius: 20, style: .continuous), tint: panelTint, interactive: false)

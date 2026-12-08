@@ -15,6 +15,9 @@ struct ExpenseTrackerApp: App {
         WindowGroup {
             RootView()
                 .task {
+                    #if DEBUG
+                    if DemoData.isRequested { return }
+                    #endif
                     await ExpiryNotifications.setUpOnLaunch()
                     await NotificationService.standard.refreshMonthlyReminder()
                 }

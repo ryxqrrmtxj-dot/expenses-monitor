@@ -120,9 +120,10 @@ public struct RingBreakdown<Format: FormatStyle>: View where Format.FormatInput 
 
     public var body: some View {
         let motion = PieceMotion(reduceMotion: reduceMotion)
-        return VStack(spacing: 20) {
+        return VStack(spacing: 18) {
             ring
                 .aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: 240)
             if showsLegend { legend }
         }
         .fontWeight(.semibold)
@@ -224,13 +225,17 @@ public struct RingBreakdown<Format: FormatStyle>: View where Format.FormatInput 
                     let others = total - arc.slice.value
                     let pivot = others > 0 ? min((arc.start.degrees + 90) / 360 * total / others, 1) : 0
                     RingWedgeGrowthReader { growth in
-                        // Filled and stroked with a round join, so every seam gets a soft corner.
-                        RingSlice(start: arc.start, end: arc.end, thickness: thickness - style.cornerRadius * 2, gap: style.gap + style.cornerRadius * 2, inset: style.cornerRadius, growth: growth, pivot: pivot)
-                            .fill(.foreground)
-                            .stroke(.foreground, style: StrokeStyle(lineWidth: style.cornerRadius * 2, lineJoin: .round))
+                        // Masked with a single uniform fill so rounded seams never double-alpha on iOS 26 glass.
+                        Rectangle()
+                            .fill(fill)
+                            .mask {
+                                RingSlice(start: arc.start, end: arc.end, thickness: thickness - style.cornerRadius * 2, gap: style.gap + style.cornerRadius * 2, inset: style.cornerRadius, growth: growth, pivot: pivot)
+                                    .fill(.black)
+                                    .stroke(.black, style: StrokeStyle(lineWidth: style.cornerRadius * 2, lineJoin: .round))
+                            }
                     }
                     // Only the color steps back: the seams keep the data's spring.
-                    .animation(stepBack(stepped)) { $0.foregroundStyle(fill) }
+                    .animation(stepBack(stepped), value: stepped)
                     .compositingGroup()
                     // The selected wedge leads: it pulls out with visible give and lifts its shadow. Dropping back is
                     // firm, on the snap. Only the lift and its shadow, so the seams never take the bounce.

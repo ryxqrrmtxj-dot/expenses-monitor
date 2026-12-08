@@ -9,6 +9,7 @@ struct AnalysisView: View {
     @State private var period: AnalysisPeriod = .month
     @State private var selectedCategoryLabel: String?
     @State private var trendMetric: TrendMetric = .spending
+    @State private var trendRange = 1
     @State private var chartMode: ScrubChart<FloatingPointFormatStyle<Double>.Currency>.Mode = .bars
     @State private var selectedDay: Date?
     @State private var showManual = false
@@ -146,92 +147,107 @@ struct AnalysisView: View {
             baseCurrency: baseCurrency
         )
 
-        return ScrollView {
-            VStack(spacing: 16) {
-                GlassSegments(
-                    options: AnalysisPeriod.allCases,
-                    selection: $period,
-                    height: 36,
-                    style: segmentsStyle
-                ) { $0.title }
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(spacing: 16) {
+                    GlassSegments(
+                        options: AnalysisPeriod.allCases,
+                        selection: $period,
+                        height: 36,
+                        style: segmentsStyle
+                    ) { $0.title }
 
-                kpiGrid(kpis)
-                categoryBreakdownCard(breakdown, today: today)
-                trendCard(trends)
-                spendingRhythmCard(heatmapReport)
-                if !merchants.isEmpty {
-                    topMerchantsCard(merchants, today: today)
+                    kpiGrid(kpis)
+                    categoryBreakdownCard(breakdown, today: today)
+                    trendCard(trends)
+                        .id("trend")
+                    spendingRhythmCard(heatmapReport)
+                    if !merchants.isEmpty {
+                        topMerchantsCard(merchants, today: today)
+                    }
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .background(Color(.systemGroupedBackground))
+            .onAppear {
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("-analysisScrollTo") {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        proxy.scrollTo("trend", anchor: .top)
+                    }
+                }
+                #endif
+            }
         }
-        .background(Color(.systemGroupedBackground))
     }
 
     // MARK: - KPI Grid
 
     private func kpiGrid(_ kpis: AnalysisKPIs) -> some View {
-        let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
-        return LazyVGrid(columns: columns, spacing: 12) {
-            LiveStat(
-                label: "Spent",
-                value: kpis.totalSpent.value,
-                format: currencyWholeFormat,
-                delta: kpis.totalSpent.delta,
-                series: kpis.totalSpent.series,
-                tint: .accentColor,
-                style: spendingStatStyle
-            )
-
-            if let savings = kpis.savingsRate {
+        Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+            GridRow {
                 LiveStat(
-                    label: "Savings rate",
-                    value: savings.value,
-                    format: percentFormat,
-                    delta: savings.delta,
-                    series: savings.series,
-                    tint: .teal,
-                    style: positiveStatStyle
+                    label: "Spent",
+                    value: kpis.totalSpent.value.rounded(),
+                    format: currencyWholeFormat,
+                    delta: kpis.totalSpent.delta,
+                    series: kpis.totalSpent.series,
+                    tint: .accentColor,
+                    style: spendingStatStyle
                 )
-            } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("SAVINGS RATE")
-                        .font(.system(size: 12, weight: .semibold))
-                        .tracking(1.2)
-                        .foregroundStyle(.secondary)
-                    Text("—")
-                        .font(.system(size: 26, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                    Text("Set income in Settings")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer(minLength: 0)
+
+                if let savings = kpis.savingsRate {
+                    LiveStat(
+                        label: "Savings rate",
+                        value: savings.value,
+                        format: percentFormat,
+                        delta: savings.delta,
+                        series: savings.series,
+                        tint: .teal,
+                        style: positiveStatStyle
+                    )
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("SAVINGS RATE")
+                            .font(.system(size: 12, weight: .semibold))
+                            .tracking(1.2)
+                            .foregroundStyle(.secondary)
+                        Text("—")
+                            .font(.system(size: 26, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                        Text("Set income in Settings")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(18)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .glassSurface(.rect(cornerRadius: 20))
                 }
-                .padding(18)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .glassSurface(.rect(cornerRadius: 20))
             }
 
-            LiveStat(
-                label: "Daily avg",
-                value: kpis.dailyVariableAvg.value,
-                format: currencyFormat,
-                delta: kpis.dailyVariableAvg.delta,
-                series: kpis.dailyVariableAvg.series,
-                tint: .indigo,
-                style: spendingStatStyle
-            )
+            GridRow {
+                LiveStat(
+                    label: "Daily avg",
+                    value: kpis.dailyVariableAvg.value,
+                    format: currencyFormat,
+                    delta: kpis.dailyVariableAvg.delta,
+                    series: kpis.dailyVariableAvg.series,
+                    tint: .indigo,
+                    style: spendingStatStyle
+                )
 
-            LiveStat(
-                label: "Fixed share",
-                value: kpis.fixedShare.value,
-                format: percentFormat,
-                delta: kpis.fixedShare.delta,
-                series: kpis.fixedShare.series,
-                tint: .brown,
-                style: spendingStatStyle
-            )
+                LiveStat(
+                    label: "Fixed share",
+                    value: kpis.fixedShare.value,
+                    format: percentFormat,
+                    delta: kpis.fixedShare.delta,
+                    series: kpis.fixedShare.series,
+                    tint: .brown,
+                    style: spendingStatStyle
+                )
+            }
         }
     }
 
@@ -351,6 +367,7 @@ struct AnalysisView: View {
                 mode: chartMode,
                 tint: trendMetric == .spending ? .accentColor : .teal,
                 format: currencyWholeFormat,
+                range: $trendRange,
                 style: trendChartStyle
             )
             .frame(minHeight: 260)
